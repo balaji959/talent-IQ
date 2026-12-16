@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+*.key
+*.pem
+*.local
+.vscode/
+coverage/

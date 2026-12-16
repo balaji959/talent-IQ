@@ -1,0 +1,583 @@
+.ti-nav,
+.ti-home,
+.ti-work {
+  --tip: #8cf5ba;
+  --ink: #f3f8f6;
+  --sub: #a4b7b3;
+  --edge: #2a3738;
+  --panel: #172124;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+}
+body:has(.ti-nav) {
+  background: #101719;
+  color: #f3f8f6;
+  min-height: 100vh;
+}
+.ti-nav {
+  background: #131d20;
+  border-bottom: 1px solid var(--edge);
+}
+.ti-nav nav,
+.ti-menu,
+.ti-menu a,
+.ti-nav .ti-brand,
+.ti-local,
+.ti-intro,
+.ti-list-head,
+.ti-list-head label,
+.ti-primary,
+.ti-controls,
+.ti-workbar,
+.ti-workbar a,
+.ti-output h2 {
+  display: flex;
+  align-items: center;
+}
+.ti-nav nav {
+  max-width: 1220px;
+  width: 92%;
+  height: 70px;
+  gap: clamp(24px, 6vw, 96px);
+  margin: auto;
+}
+.ti-brand {
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 720;
+  letter-spacing: -0.7px;
+  white-space: nowrap;
+}
+.ti-brand span {
+  display: grid;
+  place-items: center;
+  background: var(--tip);
+  color: #0a291d;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.ti-menu {
+  height: 100%;
+  gap: 28px;
+}
+.ti-menu a,
+.ti-local,
+.ti-workbar a {
+  gap: 8px;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 500;
+}
+.ti-menu a {
+  height: 100%;
+  border-bottom: 2px solid transparent;
+}
+.ti-menu a:hover,
+.ti-menu a.active,
+.ti-workbar a:hover {
+  color: var(--tip);
+}
+.ti-menu a.active {
+  border-color: var(--tip);
+}
+.ti-local,
+.ti-nav nav > .cl-userButton-root {
+  margin-left: auto;
+}
+.ti-local {
+  font-size: 13px;
+}
+.ti-account {
+  margin-left: auto;
+}
+.ti-account button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #b6cac5;
+  min-height: 40px;
+  padding: 0 6px;
+  font-size: 14px;
+}
+.ti-account button:hover {
+  color: var(--tip);
+}
+@media (max-width: 610px) {
+  .ti-account button span {
+    display: none;
+  }
+}
+@media (max-width: 385px) {
+  .ti-nav nav:has(.ti-account) .ti-menu a {
+    font-size: 0;
+    gap: 0;
+    width: 31px;
+    justify-content: center;
+  }
+  .ti-nav nav:has(.ti-account) .ti-menu svg {
+    display: block;
+  }
+}
+.ti-home {
+  width: min(1050px, 91%);
+  margin: 42px auto 0;
+  padding-bottom: 30px;
+}
+.ti-intro,
+.ti-list-head,
+.ti-workbar,
+.ti-controls {
+  justify-content: space-between;
+  gap: 10px;
+}
+.ti-label,
+.ti-eyebrow,
+.ti-no {
+  font:
+    600 12px/1.3 Consolas,
+    monospace;
+  color: var(--tip);
+  letter-spacing: 1.3px;
+}
+.ti-intro h1,
+.ti-focus h2 {
+  font-size: clamp(29px, 3.6vw, 40px);
+  font-weight: 700;
+  letter-spacing: -1.5px;
+  line-height: 1.12;
+  margin: 6px 0 0;
+}
+.ti-progress,
+.ti-status,
+.ti-caption,
+.ti-workbar small {
+  color: var(--sub);
+  font-size: 13px;
+}
+.ti-progress strong {
+  color: var(--ink);
+  margin-right: 5px;
+}
+.ti-progress div {
+  display: flex;
+  gap: 5px;
+  margin-top: 9px;
+}
+.ti-progress i {
+  height: 5px;
+  flex: 1;
+  background: #314142;
+  border-radius: 10px;
+}
+.ti-progress .complete,
+.ti-primary {
+  background: var(--tip);
+}
+.ti-focus {
+  margin: 26px 0 28px;
+  min-height: 242px;
+  background: linear-gradient(112deg, #172d2a 10%, #12352f 80%, #183d35);
+  border: 1px solid #295746;
+  border-radius: 20px;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  align-items: center;
+  overflow: hidden;
+}
+.ti-teaser {
+  padding: 30px 0 30px 34px;
+}
+.ti-eyebrow {
+  display: flex;
+  gap: 14px;
+  text-transform: uppercase;
+}
+.ti-eyebrow span {
+  color: #72958a;
+}
+.ti-focus h2 {
+  font-size: 32px;
+  margin: 12px 0 8px;
+}
+.ti-focus p,
+.ti-remote,
+.ti-output p {
+  color: #c3d6d1;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.ti-art {
+  width: 100%;
+  height: auto;
+}
+.ti-primary {
+  color: #0b291d;
+  gap: 14px;
+  justify-content: center;
+  width: fit-content;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 18px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.ti-primary:hover {
+  background: #b2ffd4;
+}
+.ti-primary:disabled {
+  opacity: 0.55;
+}
+.ti-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+.ti-secondary,
+.ti-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #455e59;
+  border-radius: 10px;
+  font-weight: 600;
+  color: #def4e9;
+}
+.ti-secondary:hover {
+  background: #233f39;
+}
+.ti-home button {
+  cursor: pointer;
+}
+.ti-home button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+@media (max-width: 500px) {
+  .ti-actions {
+    gap: 9px;
+  }
+  .ti-actions a {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+.ti-list-head {
+  margin-bottom: 14px;
+}
+.ti-list-head h2 {
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.55px;
+}
+.ti-list-head label,
+.ti-controls select {
+  border: 1px solid #374447;
+  border-radius: 9px;
+  padding: 7px 11px;
+  color: #d2dfdd;
+  background: var(--panel);
+  font-size: 14px;
+  gap: 8px;
+}
+.ti-nav + main select,
+.ti-controls select {
+  cursor: pointer;
+  color-scheme: dark;
+}
+.ti-list-head select,
+.ti-list-head option {
+  background: var(--panel);
+}
+.ti-list {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.ti-list a {
+  display: grid;
+  grid-template-columns: 36px 1fr minmax(88px, 17%) minmax(95px, 16%) 20px;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+}
+.ti-list a + a {
+  border-top: 1px solid var(--edge);
+}
+.ti-list a:hover,
+.ti-list a:focus-visible {
+  background: #1d3030;
+  outline-offset: -3px;
+}
+.ti-list a:hover > svg {
+  color: var(--tip);
+}
+.ti-no,
+.ti-list a > svg {
+  color: #91a6a3;
+}
+.ti-no svg,
+.ti-level,
+.ti-output .positive {
+  color: var(--tip);
+}
+.ti-name {
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.ti-name small {
+  display: block;
+  font-weight: 400;
+  color: var(--sub);
+  margin-top: 3px;
+  font-size: 13px;
+}
+.ti-level {
+  background: #193d30;
+  padding: 4px 11px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 12px;
+  justify-self: start;
+}
+.ti-level.Medium {
+  color: #ffcf84;
+  background: #3d3222;
+}
+.ti-caption {
+  margin-top: 14px;
+}
+.ti-work {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.ti-workbar {
+  padding: 11px 3%;
+}
+.ti-columns {
+  min-height: 0;
+  display: flex;
+  flex: 1;
+  padding: 0 16px 16px;
+}
+.ti-handle {
+  display: grid;
+  place-items: center;
+}
+.ti-across {
+  width: 12px;
+}
+.ti-down {
+  height: 10px;
+}
+.ti-handle:before {
+  content: "";
+  width: 3px;
+  height: 32px;
+  border-radius: 5px;
+  background: #526662;
+}
+.ti-down:before {
+  height: 3px;
+  width: 32px;
+}
+.ti-handle:hover:before,
+.ti-handle:focus-visible:before {
+  background: var(--tip);
+}
+.ti-vertical {
+  flex: 1;
+  min-height: 0;
+}
+.ti-code,
+.ti-question {
+  height: 100%;
+  overflow: hidden;
+  border-radius: 15px;
+  border: 1px solid var(--edge);
+  min-height: 0;
+  min-width: 0;
+  background: var(--panel);
+}
+.ti-code {
+  display: flex;
+  flex-direction: column;
+}
+.ti-question {
+  --color-base-100: #172124;
+  --color-base-200: #121c1e;
+  --color-base-300: #293738;
+  --color-base-content: #e6efec;
+  --color-primary: #89ebbd;
+  overflow-wrap: anywhere;
+}
+.ti-question .font-mono span:last-child {
+  min-width: 0;
+}
+.ti-question select {
+  height: 38px;
+  background-color: var(--panel);
+}
+.ti-controls {
+  padding: 10px 16px;
+}
+.ti-controls .ti-primary {
+  min-height: 36px;
+  gap: 8px;
+}
+.ti-editor {
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  background: #1e1e1e;
+}
+.ti-output {
+  padding: 14px 18px;
+  overflow: auto;
+  height: 100%;
+  border-top: 1px solid var(--edge);
+}
+.ti-output h2 {
+  font-weight: 650;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.ti-output h2 span,
+.ti-output p,
+.ti-remote {
+  font-size: 13px;
+}
+.ti-output .negative {
+  color: #ffb9a0;
+}
+.ti-output pre {
+  font:
+    14px/1.55 Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ti-remote {
+  padding: 0 16px 9px;
+}
+@media (max-width: 760px) {
+  .ti-nav nav {
+    height: 58px;
+    gap: 18px;
+    justify-content: space-between;
+  }
+  .ti-brand {
+    font-size: 18px;
+    gap: 7px;
+  }
+  .ti-menu {
+    gap: 14px;
+  }
+  .ti-menu a {
+    font-size: 13px;
+  }
+  .ti-menu svg,
+  .ti-local,
+  .ti-art {
+    display: none;
+  }
+  .ti-home {
+    margin-top: 28px;
+  }
+  .ti-intro {
+    display: block;
+  }
+  .ti-progress {
+    margin-top: 16px;
+  }
+  .ti-focus {
+    display: block;
+    margin: 21px 0;
+  }
+  .ti-teaser {
+    padding: 24px;
+  }
+  .ti-list a {
+    padding: 14px;
+    grid-template-columns: 23px 1fr auto 16px;
+    gap: 8px;
+  }
+  .ti-status {
+    display: none;
+  }
+  .ti-name {
+    font-size: 15px;
+  }
+  .ti-level {
+    padding: 4px 8px;
+  }
+  .ti-work {
+    height: auto;
+  }
+  .ti-columns {
+    display: block;
+    padding: 0 8px 14px;
+  }
+  .ti-split {
+    display: block !important;
+  }
+  .ti-across {
+    display: none;
+  }
+  .ti-question-panel {
+    margin-bottom: 10px;
+  }
+  .ti-question {
+    height: 38dvh;
+    min-height: 240px;
+  }
+  .ti-code {
+    height: 76dvh;
+    min-height: 540px;
+  }
+  .ti-controls .ti-primary,
+  .ti-controls select {
+    min-height: 44px;
+  }
+  .ti-question h1 {
+    font-size: 23px;
+  }
+}
+@media (max-width: 425px) {
+  .ti-nav nav {
+    gap: 10px;
+  }
+  .ti-menu {
+    gap: 10px;
+  }
+  .ti-brand {
+    font-size: 16px;
+  }
+  .ti-brand span {
+    width: 25px;
+    height: 25px;
+  }
+  .ti-nav nav:has(.cl-userButton-root) .ti-menu a {
+    font-size: 0;
+    gap: 0;
+    width: 38px;
+    justify-content: center;
+  }
+  .ti-nav nav:has(.cl-userButton-root) .ti-menu svg {
+    display: block;
+  }
+  .ti-workbar small {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "talent-iq-render",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm ci --include=dev --prefix frontend && npm run build --prefix frontend",
+    "start": "node backend/src/render.js",
+    "test": "node --test backend/test/owner.mjs && node frontend/tests/owner.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "5.1.0",
+    "express-rate-limit": "8.7.6",
+    "socket.io": "4.8.4",
+    "yjs": "13.6.33"
+  }
+}
