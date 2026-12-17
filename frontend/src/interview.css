@@ -49,6 +49,7 @@
   font-size: 14px;
 }
 .ti-lobby select,
+.ti-lobby input,
 .ti-room input {
   width: 100%;
   display: block;
@@ -76,6 +77,48 @@
   margin: 0 0 15px;
   color: #ffbda9;
 }
+body:has(.ti-guest) {
+  background: radial-gradient(ellipse at top, #16352f, #101719 66%);
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+}
+.ti-home.ti-guest {
+  width: min(92%, 470px);
+  margin: 0 auto;
+  padding: 24px 0;
+  overflow-wrap: anywhere;
+}
+.ti-guest section { box-shadow: 0 20px 70px #0003; }
+.ti-guest input:focus { outline: 2px solid var(--tip); outline-offset: 2px; }
+.ti-guest-brand, .ti-admit > div, .ti-admit > div > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ti-guest-brand { margin-bottom: 30px; font-weight: 700; font-size: 20px; }
+.ti-guest-brand span {
+  padding: 7px;
+  background: var(--tip);
+  color: #123126;
+  border-radius: 10px;
+}
+.ti-admit {
+  background: #16362e;
+  border: 1px solid #36765b;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  max-height: 24dvh;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.ti-admit > div { padding: 12px 16px; flex-wrap: wrap; }
+.ti-admit > div + div { border-top: 1px solid #36765b; }
+.ti-admit p { flex: 1 1 155px; overflow-wrap: anywhere; font-size: 15px; }
+.ti-admit svg, .ti-admit strong { color: var(--tip); }
+.ti-admit > div > div { margin-left: auto; }
+.ti-feed small { max-width: 95%; overflow-wrap: anywhere; }
+.ti-feed small svg { flex-shrink: 0; }
 body:has(.ti-room) {
   background: #101719;
   min-height: 100dvh;

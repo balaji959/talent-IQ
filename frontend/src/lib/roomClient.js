@@ -28,7 +28,7 @@ export async function requestRoom(path, getToken, body) {
   return data;
 }
 
-export function connectRoom(id, getToken, update, onMessage, onEnd) {
+export function connectRoom(id, getToken, update, onMessage, onEnd, guestName) {
   const doc = new Y.Doc();
   const local = new MediaStream();
   const socket = io(new URL(base, window.location.href).origin, {
@@ -38,7 +38,11 @@ export function connectRoom(id, getToken, update, onMessage, onEnd) {
     reconnectionAttempts: 6,
     auth: async (done) => {
       try {
-        const credentials = await requestRoom("/" + encodeURIComponent(id) + "/ticket", getToken);
+        const credentials = await requestRoom(
+          "/" + encodeURIComponent(id) + (guestName ? "/join" : "/ticket"),
+          getToken,
+          guestName ? { name: guestName } : undefined,
+        );
         if (!closed) done(credentials);
       } catch (error) {
         finish(error.message);
@@ -54,6 +58,9 @@ export function connectRoom(id, getToken, update, onMessage, onEnd) {
     doc,
     local,
     send: (text) => socket.emit("say", text),
+    decide: (id, allow) => {
+      if (role === "host" && socket.connected) socket.emit("decision", id, allow);
+    },
     end: () => socket.emit("endRoom"),
     toggle,
     close,
@@ -197,6 +204,9 @@ export function connectRoom(id, getToken, update, onMessage, onEnd) {
   });
   socket.on("paired", setupCall);
   socket.on("alone", stopCall);
+  socket.on("requests", (requests) => update({ requests }));
+  socket.on("waiting", () => update({ waiting: true }));
+  socket.on("admitted", (guestName) => update({ guestName }));
   socket.on("ready", (data) => {
     role = data.role;
     iceServers = data.iceServers;
@@ -204,7 +214,10 @@ export function connectRoom(id, getToken, update, onMessage, onEnd) {
     // On reconnect, merge any local edits the server had not acknowledged.
     if (connectedOnce) socket.emit("edit", Y.encodeStateAsUpdate(doc, new Uint8Array(data.vector)));
     connectedOnce = synced = true;
-    update({ role, problem: data.problem, messages: data.messages, online: true, controls });
+    update({
+      role, problem: data.problem, messages: data.messages, online: true, controls,
+      waiting: false, guestName: data.guestName,
+    });
   });
   doc.on("update", (bytes, origin) => {
     if (origin !== socket && synced) socket.emit("edit", bytes);
@@ -215,7 +228,7 @@ export function connectRoom(id, getToken, update, onMessage, onEnd) {
   socket.on("disconnect", (reason) => {
     synced = false;
     stopCall();
-    update({ online: false });
+    update({ online: false, waiting: false, requests: [] });
     if (reason === "io server disconnect")
       finish("Room disconnected. Reopen the invitation to try again.");
   });

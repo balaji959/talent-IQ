@@ -60,28 +60,45 @@ test("Owner access covers the UI, APIs, origin checks, sign-out and room members
     "X-Practice-Tab": randomUUID(),
     "Content-Type": "application/json",
   };
-  assert.match(
-    await (await fetch(base + "/dashboard", { headers })).text(),
-    /\/assets\//,
-  );
+  const dashboard = await (await fetch(base + "/dashboard", { headers })).text();
+  assert.match(dashboard, /\/assets\//);
+  const ownerScript = dashboard.match(/src="(\/private\/owner-[^"]+\.js)"/)[1];
+  assert.equal((await fetch(base + ownerScript, { headers })).status, 200);
   const room = await post(
     "/api/rooms",
     JSON.stringify({ problem: "two-sum" }),
     headers,
   );
   assert.equal(room.status, 201);
-  const path = "/api/rooms/" + (await room.json()).id + "/ticket";
+  const { id } = await room.json();
+  const path = "/api/rooms/" + id + "/ticket";
   assert.equal((await post(path, "{}", headers)).status, 200);
-  assert.equal(
-    (await post(path, "{}", { ...headers, "X-Practice-Tab": randomUUID() }))
-      .status,
-    200,
-  );
   assert.equal(
     (await post(path, "{}", { ...headers, "X-Practice-Tab": randomUUID() }))
       .status,
     403,
   );
+  const invite = await fetch(base + "/join/" + id);
+  assert.equal(invite.status, 200);
+  assert.match(await invite.text(), /Interview invitation/);
+  const guestCookie = invite.headers.get("set-cookie").split(";")[0];
+  assert.ok(guestCookie.startsWith("__Host-talent-guest="));
+  const guest = { ...headers, cookie: guestCookie };
+  assert.equal((await fetch(base + ownerScript, { headers: guest })).status, 401);
+  const join = "/api/rooms/" + id + "/join";
+  const name = JSON.stringify({ name: "Ari" });
+  assert.equal((await post(join, name, headers)).status, 401);
+  assert.equal((await post(join, name, { ...guest, origin: "https://other.example.org" })).status, 403);
+  assert.equal((await post(join, '{"name":"  "}', guest)).status, 400);
+  assert.equal((await post(join, '{"name":"<script>"}', guest)).status, 400);
+  assert.equal((await post(join, name, guest)).status, 200);
+  const other = await post("/api/rooms", JSON.stringify({problem: "two-sum"}), headers);
+  const otherId = (await other.json()).id;
+  assert.equal((await post("/api/rooms/" + otherId + "/join", name, guest)).status, 403);
+  assert.equal((await post(path, "{}", guest)).status, 401);
+  assert.equal((await post("/api/rooms", "{}", guest)).status, 401);
+  assert.match(await (await fetch(base + "/dashboard", { headers: guest })).text(), /Owner sign-in/);
+  assert.equal((await fetch(base + "/join/invalid")).status, 410);
   assert.equal((await post("/sign-out", "", { cookie })).status, 303);
   assert.equal((await post(path, "{}", headers)).status, 401);
 });

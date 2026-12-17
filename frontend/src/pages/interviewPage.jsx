@@ -14,6 +14,8 @@ import {
   Play,
   Send,
   UserRound,
+  UserPlus,
+  Terminal,
   Video,
   VideoOff,
 } from "lucide-react";
@@ -79,9 +81,7 @@ function Lobby({ id }) {
             </label>
           )}
           <div className="ti-hint">
-            {getToken
-              ? "Share the link with one signed-in partner. Audio and video connect directly between browsers."
-              : "This site is private. Use a second tab in your signed-in browser to try both seats."}{" "}
+            Copy the invite link and admit one guest by name. Your guest won’t need a password.{" "}
             Code and chat disappear when the room closes, after two hours, or if the server restarts.
           </div>
           {error && <p role="alert">{error}</p>}
@@ -95,7 +95,55 @@ function Lobby({ id }) {
   );
 }
 
-function Room({ id, getToken }) {
+function GuestCard({ children }) {
+  return (
+    <main className="ti-home ti-lobby ti-guest">
+      <section>
+        <div className="ti-guest-brand"><span><Terminal size={22} /></span> Talent IQ</div>
+        {children}
+      </section>
+    </main>
+  );
+}
+
+export function GuestLobby({ id }) {
+  const key = "talentiq:guest:" + id;
+  const [name, setName] = useState(() => sessionStorage.getItem(key) || "");
+  const [joining, setJoining] = useState(Boolean(name));
+  const [notice, setNotice] = useState("");
+  function leave(reason) {
+    sessionStorage.removeItem(key);
+    setJoining(false);
+    setNotice(reason);
+  }
+  if (joining) return <Room id={id} guestName={name} onLeave={leave} />;
+  return (
+    <GuestCard>
+      <div className="ti-label">GUEST INVITATION</div>
+      <h1>Join an interview</h1>
+      <p>Enter your name so the host can let you in.</p>
+      <form onSubmit={(e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        sessionStorage.setItem(key, name.trim());
+        setName(name.trim());
+        setJoining(true);
+      }}>
+        <label>Your name
+          <input autoComplete="name" required maxLength={48} placeholder="Full name"
+            value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <div className="ti-hint">Your camera and microphone start off. Audio and video connect directly between browsers.</div>
+        {notice && <p role="status">{notice}</p>}
+        <button type="submit" className="ti-primary" disabled={!name.trim()}>
+          Join interview <ChevronRight size={18} />
+        </button>
+      </form>
+    </GuestCard>
+  );
+}
+
+function Room({ id, getToken, guestName, onLeave }) {
   const [state, setState] = useState({ messages: [] });
   const [ended, setEnded] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -110,12 +158,32 @@ function Room({ id, getToken }) {
       (message) => setState((s) => ({ ...s, messages: [...s.messages.slice(-99), message] })),
       (reason) => {
         sessionStorage.removeItem(seatKey(id));
+        if (guestName) sessionStorage.removeItem("talentiq:guest:" + id);
         setEnded(reason);
       },
+      guestName,
     );
     return close;
-  }, [id, getToken]);
+  }, [id, getToken, guestName]);
   const { role, controls, paired, online } = state;
+  if (guestName && (ended || !controls)) {
+    const closed = ended && /ended|expired|invalid/i.test(ended);
+    return (
+      <GuestCard>
+        <div className="ti-label">{ended ? "GUEST INVITATION" : "WAITING ROOM"}</div>
+        <h1>{closed ? "Interview closed" : ended ? "Unable to join" :
+          state.waiting ? "Waiting for approval" : "Connecting…"}</h1>
+        <p role="status">{ended || (state.waiting
+          ? <>The host can see your request as <strong>{guestName}</strong>. Keep this tab open.</>
+          : "Sending your request to the host.")}</p>
+        {closed ? <p>You can close this tab.</p> : (
+          <button className="ti-secondary" onClick={() => onLeave("")}>
+            {ended ? "Back to invitation" : "Cancel request"}
+          </button>
+        )}
+      </GuestCard>
+    );
+  }
   if (ended || !controls)
     return (
       <>
@@ -133,7 +201,7 @@ function Room({ id, getToken }) {
       </>
     );
   const host = role === "host";
-  const invite = window.location.origin + "/interview/" + id;
+  const invite = window.location.origin + "/join/" + id;
   async function copy() {
     try {
       await navigator.clipboard.writeText(invite);
@@ -145,7 +213,8 @@ function Room({ id, getToken }) {
   }
   function leave() {
     if (!host) {
-      navigate("/dashboard", { replace: true });
+      if (onLeave) onLeave("You left the interview. You can rejoin from this tab.");
+      else navigate("/dashboard", { replace: true });
       return;
     }
     if (!confirm) {
@@ -164,15 +233,16 @@ function Room({ id, getToken }) {
           <div>
             <strong>Interview room</strong>
             <small className={paired ? "connected" : ""}>
-              {!online ? "Reconnecting…" : paired ? "2 of 2 connected" : "Waiting for partner"}
+              {!online ? "Reconnecting…" : paired ? "2 of 2 connected" :
+                state.guestName ? "Waiting for partner to reconnect" : "Waiting for partner"}
             </small>
           </div>
         </div>
         <div className="ti-room-buttons">
-          {host && !paired && !confirm && (
+          {host && !state.guestName && !confirm && (
             <button className="ti-secondary" onClick={copy}>
               {copied ? <Check size={16} /> : <Copy size={16} />}
-              {copied ? "Copied" : "Copy link"}
+              {copied ? "Copied" : "Copy invite link"}
             </button>
           )}
           {confirm && (
@@ -186,14 +256,28 @@ function Room({ id, getToken }) {
           </button>
         </div>
       </header>
-      {showURL && (
+      {host && state.requests?.length > 0 && (
+        <section className="ti-admit" aria-label="Waiting room" aria-live="polite">
+          {state.requests.map((request) => (
+            <div key={request.id}>
+              <UserPlus size={20} />
+              <p><strong><bdi>{request.name}</bdi></strong> wants to join</p>
+              <div>
+                <button className="ti-secondary" onClick={() => controls.decide(request.id, false)}>Decline</button>
+                <button className="ti-primary" onClick={() => controls.decide(request.id, true)}>Admit</button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+      {showURL && !state.guestName && (
         <input aria-label="Invitation" readOnly value={invite} onFocus={(e) => e.target.select()} />
       )}
       <div className="ti-room-grid">
         <Workspace room={state} />
         <aside>
           <Call room={state} />
-          {host && !paired && !getToken && (
+          {host && !state.guestName && !getToken && (
             <a className="ti-preview" href={invite} target="_blank" rel="noopener noreferrer">
               Open guest tab <ExternalLink size={14} />
             </a>
@@ -290,7 +374,7 @@ function Chat({ room }) {
         {messages.map((m) => (
           <div key={m.id} className={m.role === role ? "mine" : ""}>
             <small>
-              {m.role === role ? "You" : "Partner"} ·{" "}
+              {m.role === role ? "You" : role === "host" ? room.guestName : "Host"} ·{" "}
               {new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
             </small>
             <p>{m.text}</p>
@@ -384,7 +468,7 @@ function Call({ room }) {
           me={false}
           video={remoteVideo}
           audio={remoteAudio}
-          label={paired ? "Partner" : "Waiting"}
+          label={paired ? (room.role === "host" ? room.guestName : "Host") : "Waiting"}
         />
       </div>
       <div className="ti-media-actions">

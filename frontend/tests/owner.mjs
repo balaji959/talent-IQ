@@ -116,22 +116,50 @@ try {
   await button(host, "Create room").click();
   await editor(host).waitFor();
   await host.getByText("Waiting for partner").waitFor();
-  await button(host, "Copy link").waitFor();
-  const invite = host.url();
+  await button(host, "Copy invite link").waitFor();
+  const invite = await host.getByText("Open guest tab").getAttribute("href");
+  assert.ok(invite.startsWith(url + "/join/"));
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
+  await button(host, "Copy invite link").click();
+  await button(host, "Copied").waitFor();
+  assert.equal(await host.evaluate(() => navigator.clipboard.readText()), invite);
   await capture(host, "room-alone");
-  const popup = context.waitForEvent("page");
-  await host.getByText("Open guest tab").click();
-  guest = watch(await popup);
-  await button(guest, "Join room").click();
+  const outside = await browser.newContext({ ignoreHTTPSErrors: true, viewport: {width: 390, height: 820} });
+  await outside.addInitScript(syntheticDevices);
+  guest = watch(await outside.newPage());
+  await guest.goto(invite);
+  await guest.getByLabel("Your name").fill("Ada Patel");
+  await capture(guest, "guest-invite");
+  await button(guest, "Join interview").click();
+  await guest.getByText("Waiting for approval").waitFor();
+  await host.getByText("Ada Patel").waitFor();
+  assert.equal(await guest.locator(".monaco-editor").count(), 0);
+  assert.equal(await guest.getByLabel("Message", { exact: true }).count(), 0);
+  await capture(host, "admit");
+  await button(host, "Decline").click();
+  await guest.getByText("The host declined your request.").waitFor();
+  await button(guest, "Back to invitation").click();
+  await button(guest, "Join interview").click();
+  await guest.getByText("Waiting for approval").waitFor();
+  await button(guest, "Cancel request").click();
+  await button(host, "Admit").waitFor({ state: "hidden" });
+  await button(guest, "Join interview").click();
+  await guest.getByText("Waiting for approval").waitFor();
+  await guest.setViewportSize({width: 1280, height: 850});
+  await host.reload();
+  await button(host, "Admit").click();
   await editor(guest).waitFor();
   for (const page of [host, guest]) {
     await page.getByText("2 of 2 connected").waitFor();
     assert.equal(await page.evaluate(() => window.tracks.length), 0);
   }
   console.log("Host and invited tab connected. No hardware requested.");
-  const third = watch(await context.newPage());
+  const third = watch(await outside.newPage());
+  await third.goto(url + "/dashboard");
+  await third.getByText("Owner sign-in").waitFor();
   await third.goto(invite);
-  await button(third, "Join room").click();
+  await third.getByLabel("Your name").fill("Ada Patel");
+  await button(third, "Join interview").click();
   await third.getByText("Both seats in this interview are taken.").waitFor();
   assert.equal(await third.locator(".monaco-editor").count(), 0);
   await third.close();
@@ -165,7 +193,7 @@ try {
   }
   for (const page of [host, guest]) {
     await page.waitForFunction(() => {
-      const remote = document.querySelector('video[aria-label="Partner"]');
+      const remote = document.querySelector('.ti-feed:not(.self) video');
       return (
         document.querySelector('video[aria-label="You"]').videoWidth > 0 &&
         remote.videoWidth > 0 &&
@@ -196,19 +224,16 @@ try {
       ),
     );
   }
-  await guest.goto(invite);
-  await button(guest, "Join room").click();
-  await guest
-    .getByText("This room has ended or the invitation is invalid.")
-    .waitFor();
+  assert.equal((await guest.goto(invite)).status(), 410);
+  await guest.getByText("Invitation expired").waitFor();
   await host.getByRole("link", { name: "Back to dashboard" }).click();
   await button(host, "Sign out").click();
   await host.getByText("Owner sign-in").waitFor();
-  await host.goto(invite);
+  await host.goto(url + "/dashboard");
   await host.getByText("Owner sign-in").waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "Owner sign-in, protected guest tabs, expired room and logout passed.",
+    "Host approval, isolated guest, decline, cancel, expired room and logout passed.",
   );
 } catch (e) {
   for (const page of [host, guest])
