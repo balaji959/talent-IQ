@@ -5,10 +5,10 @@ export const PROBLEMS = {
     difficulty: "Easy",
     category: "Array • Hash Table",
     description: {
-      text: "Given an array of integers nums and an integer target, return indices of the two numbers in the array such that they add up to target.",
+      text: "A packing list records one weight per parcel in nums. Pick two parcels whose combined weight equals target. Return their zero-based positions in the list.",
       notes: [
-        "You may assume that each input would have exactly one solution, and you may not use the same element twice.",
-        "You can return the answer in any order.",
+        "Exactly one pair works. Equal weights are allowed if the parcels occupy different positions.",
+        "The example runner accepts either order for the two positions.",
       ],
     },
     examples: [
@@ -79,8 +79,8 @@ public class Main {
     difficulty: "Easy",
     category: "String • Two Pointers",
     description: {
-      text: "Write a function that reverses a string. The input string is given as an array of characters s.",
-      notes: ["You must do this by modifying the input array in-place with O(1) extra memory."],
+      text: "The character buffer s holds a label in the wrong direction. Reverse the order of its characters, keeping the case of each letter intact.",
+      notes: ["The caller reads the same buffer after the function returns. Use constant extra space."],
     },
     examples: [
       {
@@ -151,8 +151,8 @@ public class Main {
     difficulty: "Easy",
     category: "String • Two Pointers",
     description: {
-      text: "A phrase is a palindrome if, after converting all uppercase letters into lowercase letters and removing all non-alphanumeric characters, it reads the same forward and backward. Alphanumeric characters include letters and numbers.",
-      notes: ["Given a string s, return true if it is a palindrome, or false otherwise."],
+      text: "Compare the letters and digits of s from opposite ends. Skip spaces and punctuation, and treat upper- and lowercase letters as equal.",
+      notes: ["Return true when every pair matches. An input with no letters or digits also passes."],
     },
     examples: [
       {
@@ -169,7 +169,7 @@ public class Main {
         input: 's = " "',
         output: "true",
         explanation:
-          's is an empty string "" after removing non-alphanumeric characters. Since an empty string reads the same forward and backward, it is a palindrome.',
+          "The space is skipped, leaving no unmatched characters.",
       },
     ],
     constraints: ["1 ≤ s.length ≤ 2 * 10⁵", "s consists only of printable ASCII characters"],
@@ -218,8 +218,8 @@ print(isPalindrome(" "))  # Expected: True`,
     difficulty: "Medium",
     category: "Array • Dynamic Programming",
     description: {
-      text: "Given an integer array nums, find the subarray with the largest sum, and return its sum.",
-      notes: [],
+      text: "Each entry in nums is the gain or loss for one day. Choose a consecutive run of days with the highest total and return that total.",
+      notes: ["Include at least one day, even when every entry is negative."],
     },
     examples: [
       {
@@ -284,11 +284,10 @@ print(maxSubArray([5,4,-1,7,8]))  # Expected: 23`,
     difficulty: "Medium",
     category: "Array • Two Pointers",
     description: {
-      text: "You are given an integer array height of length n. There are n vertical lines drawn such that the two endpoints of the ith line are (i, 0) and (i, height[i]).",
+      text: "A row of upright panels stands at unit intervals. Panel i has height height[i]. Choose two panels to form the sides of an open tank on level ground.",
       notes: [
-        "Find two lines that together with the x-axis form a container, such that the container contains the most water.",
-        "Return the maximum amount of water a container can store.",
-        "Notice that you may not slant the container.",
+        "The shorter side limits the depth. The distance between the chosen positions gives the width.",
+        "Ignore the other panels. Return the greatest possible width times depth.",
       ],
     },
     examples: [
@@ -296,7 +295,7 @@ print(maxSubArray([5,4,-1,7,8]))  # Expected: 23`,
         input: "height = [1,8,6,2,5,4,8,3,7]",
         output: "49",
         explanation:
-          "The vertical lines are represented by array [1,8,6,2,5,4,8,3,7]. In this case, the max area of water the container can contain is 49.",
+          "Panels 1 and 8 stand seven units apart. The limiting depth is seven, so the result is 49.",
       },
       {
         input: "height = [1,1]",

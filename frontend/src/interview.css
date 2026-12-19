@@ -140,6 +140,64 @@ body:has(.ti-room) {
 .ti-room-brand {
   gap: 12px;
 }
+.ti-room-buttons { flex-wrap: wrap; }
+.ti-share-code { color: var(--sub); font-size: 12px; display: grid; gap: 2px; }
+.ti-share-code strong { font: 600 15px ui-monospace,monospace; color: var(--tip); user-select: all; }
+@media(max-width:1100px){.ti-room-buttons:has(.ti-share-code){width:100%;justify-content:flex-end}.ti-share-code{margin-right:auto}}
+@media(max-width:500px){.ti-share-code{width:100%;display:flex;align-items:center;gap:10px}}
+.ti-vitals, .ti-vitals span, .ti-sync, .ti-recovery {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ti-vitals, .ti-sync {
+  color: #c8dbd8;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ti-vitals {
+  background: #162326;
+  border: 1px solid #2c4143;
+  border-radius: 10px;
+  padding: 8px 12px;
+  gap: 14px;
+}
+.ti-vitals span + span { border-left: 1px solid #385054; padding-left: 14px; }
+.ti-good { color: var(--tip); }
+.ti-warn { color: #ffca87; }
+.ti-sync { font-size: 12px; margin-right: auto; }
+.ti-recovery {
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  margin-bottom: 12px;
+  background: #15352e;
+  color: #d5eee3;
+  border: 1px solid #2a5b4b;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  gap: 10px;
+}
+.ti-recovery > svg, .ti-recovery strong { color: var(--tip); }
+.ti-recovery p { flex: 1 1 180px; line-height: 1.5; }
+.ti-recovery strong { margin-right: 7px; font-variant-numeric: tabular-nums; }
+.ti-recovery button, .ti-retry-call { min-height: 36px; padding: 6px 13px; font-size: 13px; }
+.ti-retry-call { margin: 10px auto 0; display: flex; }
+.ti-offline { background: #352b1f; border-color: #645137; color: #f2e4d0; }
+.ti-offline strong, .ti-offline > svg { color: #ffca87; }
+.ti-offline button { margin-left: auto; }
+@media (max-width: 870px) {
+  .ti-vitals { order: 3; width: 100%; justify-content: space-between; }
+  .ti-room-bar { padding: 12px 0; }
+}
+@media (max-width: 540px) {
+  .ti-vitals { gap: 6px; padding: 7px 9px; font-size: 12px; }
+  .ti-vitals span + span { padding-left: 8px; }
+  .ti-room .ti-controls { flex-wrap: wrap; }
+  .ti-sync { order: 3; flex-basis: 100%; }
+  .ti-recovery button { margin-left: auto; }
+}
 .ti-room-brand > span {
   display: grid;
   place-items: center;

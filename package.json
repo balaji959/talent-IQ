@@ -1,12 +1,17 @@
 {
   "name": "talent-iq-render",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "npm ci --include=dev --prefix frontend && npm run build --prefix frontend",
     "start": "node backend/src/render.js",
-    "test": "node --test backend/test/owner.mjs && node frontend/tests/owner.mjs"
+    "test:rooms": "node --test backend/test/owner.mjs backend/test/accounts.mjs backend/test/reconnect.mjs backend/test/clock.mjs frontend/tests/drafts.mjs",
+    "test:browser": "node frontend/tests/owner.mjs",
+    "test:hosts": "node frontend/tests/owner.mjs --public",
+    "test:recovery": "node frontend/tests/owner.mjs --public --long-outage",
+    "test": "npm run test:rooms && npm run test:browser && npm run test:hosts"
   },
   "engines": {
     "node": ">=22"

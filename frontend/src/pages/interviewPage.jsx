@@ -2,6 +2,12 @@ import { lazy, Suspense, useContext, useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  Clock3,
+  CloudCheck,
+  CloudUpload,
+  RotateCw,
+  Wifi,
+  WifiOff,
   Check,
   ChevronRight,
   CodeXml,
@@ -65,8 +71,7 @@ function Lobby({ id }) {
           <div className="ti-label">PAIR PROGRAMMING</div>
           <h1>{id ? "Join an interview" : "Start an interview"}</h1>
           <p>
-            Work on one JavaScript solution together. You can chat and run examples with your camera and
-            microphone off.
+            As host, you manage this room. Invite one person and approve their request to start collaborating.
           </p>
           {!id && (
             <label>
@@ -81,8 +86,9 @@ function Lobby({ id }) {
             </label>
           )}
           <div className="ti-hint">
-            Copy the invite link and admit one guest by name. Your guest won’t need a password.{" "}
-            Code and chat disappear when the room closes, after two hours, or if the server restarts.
+            Share the room code or invite link and admit one guest by name. Keep your sign-in details private.{" "}
+            Rooms last two hours. You can restore up to 30 minutes of lost connection time.
+            Shared code and chat disappear when the room closes or the server restarts.
           </div>
           {error && <p role="alert">{error}</p>}
           <button className="ti-primary" disabled={busy} onClick={start}>
@@ -175,7 +181,7 @@ function Room({ id, getToken, guestName, onLeave }) {
           state.waiting ? "Waiting for approval" : "Connecting…"}</h1>
         <p role="status">{ended || (state.waiting
           ? <>The host can see your request as <strong>{guestName}</strong>. Keep this tab open.</>
-          : "Sending your request to the host.")}</p>
+          : state.reconnecting ? "Retrying the connection. Please keep this tab open." : "Sending your request to the host.")}</p>
         {closed ? <p>You can close this tab.</p> : (
           <button className="ti-secondary" onClick={() => onLeave("")}>
             {ended ? "Back to invitation" : "Cancel request"}
@@ -192,7 +198,7 @@ function Room({ id, getToken, guestName, onLeave }) {
           <section>
             <div className="ti-label">PAIR PROGRAMMING</div>
             <h1>{ended ? "Room closed" : "Connecting…"}</h1>
-            <p role="status">{ended || "Opening the shared workspace."}</p>
+            <p role="status">{ended || (state.reconnecting ? "Retrying the connection. Keep this tab open." : "Opening the shared workspace.")}</p>
             <Link className="ti-primary" to="/dashboard">
               Back to dashboard
             </Link>
@@ -238,7 +244,11 @@ function Room({ id, getToken, guestName, onLeave }) {
             </small>
           </div>
         </div>
+        <RoomVitals room={state} />
         <div className="ti-room-buttons">
+          {host && !confirm && !state.guestName && state.code && (
+            <span className="ti-share-code">Room code <strong>{state.code.slice(0,5)}-{state.code.slice(5)}</strong></span>
+          )}
           {host && !state.guestName && !confirm && (
             <button className="ti-secondary" onClick={copy}>
               {copied ? <Check size={16} /> : <Copy size={16} />}
@@ -256,6 +266,7 @@ function Room({ id, getToken, guestName, onLeave }) {
           </button>
         </div>
       </header>
+      <RecoveryNotice room={state} />
       {host && state.requests?.length > 0 && (
         <section className="ti-admit" aria-label="Waiting room" aria-live="polite">
           {state.requests.map((request) => (
@@ -289,8 +300,74 @@ function Room({ id, getToken, guestName, onLeave }) {
   );
 }
 
+function duration(ms) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  const pad = (value) => String(value).padStart(2, "0");
+  const minutes = Math.floor(seconds / 60);
+  return (minutes >= 60 ? Math.floor(minutes / 60) + ":" + pad(minutes % 60) : minutes)
+    + ":" + pad(seconds % 60);
+}
+
+function RoomVitals({ room }) {
+  const { clock, latency, online } = room;
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(performance.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const quality = !online ? "Offline" : latency == null ? "Checking" :
+    latency < 150 ? "Good" : latency < 400 ? "Fair" : "Slow";
+  return (
+    <div className="ti-vitals">
+      <span className={quality === "Good" ? "ti-good" : "ti-warn"} title="Round trip to the room server">
+        {online ? <Wifi size={15} /> : <WifiOff size={15} />}
+        {quality}{online && latency != null && " · " + latency + " ms"}
+      </span>
+      <span role="timer" aria-label="Room time remaining">
+        <Clock3 size={15} /> {duration(clock.until - now)} left
+      </span>
+    </div>
+  );
+}
+
+function RecoveryNotice({ room }) {
+  const { online, saved, unsent, role, paired, clock, controls, warning, reloadUnavailable } = room;
+  if (!online || warning || !saved) {
+    const message = !saved ? "Edits are in memory only. Copy your code before refreshing." :
+      warning || (reloadUnavailable ? "Keep editing in this tab. Reconnect before refreshing." :
+        unsent ? "Edits saved in this tab. They’ll sync when you reconnect." :
+        "You can keep coding. Chat and calls will resume when connected.");
+    return (
+      <div className="ti-recovery ti-offline" role="status">
+        <WifiOff size={18} />
+        <p><strong>{online ? "Check your draft" : "Connection lost"}</strong> {message}</p>
+        {!online && <button className="ti-secondary" onClick={controls.retry}>
+          <RotateCw size={14} /> Retry now
+        </button>}
+      </div>
+    );
+  }
+  if (!clock.available && !clock.credited) return null;
+  const canRestore = role === "host" && paired && clock.available > 0;
+  return (
+    <div className="ti-recovery" role="status">
+      <Clock3 size={17} />
+      <p>
+        {clock.credited > 0 && <strong>{duration(clock.credited)} restored</strong>}
+        {clock.available > 0 && <>
+          {duration(clock.available)} of connection time lost.{" "}
+          {canRestore ? "Add it to the interview?" : paired ? "The host can restore it." : "Both people must reconnect first."}
+        </>}
+        {!clock.available && "The room timer includes the extra time."}
+      </p>
+      {canRestore && <button className="ti-primary" onClick={() =>
+        controls.restoreTime(clock.credited + clock.available)}>Restore {duration(clock.available)}</button>}
+    </div>
+  );
+}
+
 function Workspace({ room }) {
-  const { controls, online } = room;
+  const { controls, online, unsent, saved } = room;
   const problem = PROBLEMS[room.problem];
   const [result, setResult] = useState(null);
   const [running, setRunning] = useState(false);
@@ -342,6 +419,10 @@ function Workspace({ room }) {
         <span>
           <CodeXml size={17} /> Shared JavaScript
         </span>
+        <small className={"ti-sync " + (!online || unsent ? "ti-warn" : "ti-good")}>
+          {unsent || !online ? <CloudUpload size={15} /> : <CloudCheck size={15} />}
+          {!saved ? "In memory" : !online ? (unsent ? "Saved in tab" : "Offline") : unsent ? "Syncing…" : "Synced"}
+        </small>
         <button className="ti-primary" disabled={running} onClick={run}>
           <Play size={15} />
           {running ? "Running…" : "Run code"}
@@ -349,7 +430,7 @@ function Workspace({ room }) {
       </div>
       <div className="ti-editor">
         <Suspense fallback={<p className="p-5">Opening editor…</p>}>
-          <SharedEditor text={text} readOnly={!online} />
+          <SharedEditor text={text} />
         </Suspense>
       </div>
       <OutputPanel result={result} expected={problem.expectedOutput.javascript} running={running} />
@@ -393,7 +474,7 @@ function Chat({ room }) {
         <input
           aria-label="Message"
           maxLength={1000}
-          placeholder="Write a message…"
+          placeholder={online ? "Write a message…" : "Chat is offline"}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
@@ -492,6 +573,9 @@ function Call({ room }) {
         </button>
       </div>
       {(mediaError || connection) && <p role="status">{mediaError || connection}</p>}
+      {room.callFailed && <button className="ti-secondary ti-retry-call" onClick={controls.retryCall}>
+        <RotateCw size={14} /> Retry call
+      </button>}
     </section>
   );
 }

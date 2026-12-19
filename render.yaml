@@ -16,3 +16,5 @@ services:
         value: production
       - key: OWNER_PASSWORD
         generateValue: true
+      - key: HOST_CODE_SECRET
+        generateValue: true

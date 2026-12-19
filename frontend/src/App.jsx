@@ -21,9 +21,9 @@ export function AccountApp() {
   return <PracticeApp key={userId} userId={userId} getToken={getToken} />;
 }
 
-export function PracticeApp({ userId = "local", getToken }) {
+export function PracticeApp({ userId = "local", displayName, getToken }) {
   return (
-    <PracticeContext.Provider value={{ userId, getToken }}>
+    <PracticeContext.Provider value={{ userId, displayName, getToken }}>
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />

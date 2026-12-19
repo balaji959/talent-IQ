@@ -3,10 +3,10 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { Server } from "socket.io";
 import * as Y from "yjs";
+import { roomClock } from "./roomClock.js";
 import { PROBLEMS } from "../../frontend/src/data/problems.js";
 
 const secret = () => randomBytes(24).toString("base64url");
-const lifetime = 2 * 60 * 60 * 1000;
 const maxUpdate = 128 * 1024;
 
 // A single-use socket ticket authenticates a connection. Guest connections
@@ -14,6 +14,7 @@ const maxUpdate = 128 * 1024;
 export function createRooms(auth, { iceServers = [] } = {}) {
   const router = Router();
   const rooms = new Map();
+  const codes = new Map();
   const tickets = new Map();
   const limit = (count) =>
     rateLimit({
@@ -25,9 +26,29 @@ export function createRooms(auth, { iceServers = [] } = {}) {
       legacyHeaders: false,
     });
 
+  function scheduleEnd(room) {
+    clearTimeout(room.timer);
+    room.timer = setTimeout(() => end(room, "This interview has expired."),
+      room.clock.snapshot().remaining).unref();
+  }
+
+  function sendClock(room) {
+    const time = room.clock.snapshot();
+    for (const peer of Object.values(room.members)) peer.emit("clock", time);
+  }
+
+  function pair(room) {
+    const { host, guest } = room.members;
+    if (!host || !guest) return;
+    room.callId = randomUUID();
+    host.emit("paired", guest.id, room.callId);
+    guest.emit("paired", host.id, room.callId);
+  }
+
   function end(room, reason) {
     clearTimeout(room.timer);
     rooms.delete(room.id);
+    codes.delete(room.code);
     for (const request of room.waiting.values()) reject(request, reason);
     for (const [key, ticket] of tickets) if (ticket.room === room) tickets.delete(key);
     for (const socket of Object.values(room.members)) {
@@ -38,28 +59,52 @@ export function createRooms(auth, { iceServers = [] } = {}) {
   }
 
   router.use(auth);
+  router.post("/mine", limit(45), (req, res) => {
+    const items = [];
+    for (const room of rooms.values()) {
+      if (room.host === req.user._id) items.push({
+        id: room.id, code: room.code, problem: room.problem,
+        connected: Boolean(room.members.guest),
+      });
+    }
+    res.json({ rooms: items });
+  });
+  router.post("/:id/close", limit(12), (req, res) => {
+    const room = rooms.get(req.params.id);
+    if (!room || room.host !== req.user._id) return res.status(404).json({ error: "Room unavailable." });
+    end(room, "The host ended this interview.");
+    res.json({ closed: true });
+  });
   router.post("/", limit(6), (req, res) => {
     const problem = req.body?.problem;
     if (typeof problem !== "string" || !Object.hasOwn(PROBLEMS, problem))
       return res.status(400).json({ error: "Choose a practice problem." });
     if (rooms.size >= 200) return res.status(503).json({ error: "All rooms are busy." });
+    if ([...rooms.values()].filter((room) => room.host === req.user._id).length >= 4)
+      return res.status(409).json({ error: "Close one of your four active rooms before creating another." });
     const id = secret();
+    let code;
+    do { code = randomBytes(5).toString("hex").toUpperCase(); } while (codes.has(code));
     const doc = new Y.Doc();
     doc.getText("code").insert(0, PROBLEMS[problem].starterCode.javascript);
     const room = {
       id,
+      code,
       problem,
       doc,
       host: String(req.user._id),
       guest: null,
       waiting: new Map(),
       members: {},
+      seats: { host: randomUUID(), guest: randomUUID() },
+      clock: roomClock(),
       messages: [],
       bytes: 0,
     };
-    room.timer = setTimeout(() => end(room, "This two-hour interview has expired."), lifetime).unref();
+    scheduleEnd(room);
     rooms.set(id, room);
-    res.status(201).json({ id });
+    codes.set(code, id);
+    res.status(201).json({ id, code });
   });
 
   router.post("/:id/ticket", limit(40), (req, res) => {
@@ -172,8 +217,12 @@ export function createRooms(auth, { iceServers = [] } = {}) {
       previous.disconnect(true);
     }
     room.members[role] = socket;
+    if (partner()) room.clock.connected();
     socket.emit("ready", {
       role,
+      code: room.code,
+      seat: room.seats[role],
+      clock: room.clock.snapshot(),
       guestName: room.guest?.name,
       problem: room.problem,
       messages: room.messages,
@@ -182,11 +231,12 @@ export function createRooms(auth, { iceServers = [] } = {}) {
       vector: Y.encodeStateVector(room.doc),
     });
     if (partner()) {
-      socket.emit("paired", partner().id);
-      partner().emit("paired", socket.id);
+      partner().emit("clock", room.clock.snapshot());
+      pair(room);
     }
     socket.on("disconnect", () => {
       if (room.members[role] === socket) {
+        room.clock.disconnected();
         delete room.members[role];
         partner()?.emit("alone");
       }
@@ -201,14 +251,33 @@ export function createRooms(auth, { iceServers = [] } = {}) {
       if (++count > 160) return socket.disconnect(true);
       if (rooms.has(room.id) && room.members[role] === socket) next();
     });
-    socket.on("edit", (data) => {
+    socket.on("probe", (reply) => {
+      if (typeof reply === "function") reply(room.clock.snapshot());
+    });
+    // Large pastes may span packets. Never apply part of a Yjs update.
+    // Fragments belong to this socket only and are discarded on disconnect.
+    let fragments = [], fragmentBytes = 0;
+    socket.on("editPart", (part) => {
+      if (!Buffer.isBuffer(part) || !part.length || part.length > maxUpdate ||
+          fragments.length >= 43 || room.bytes + fragmentBytes + part.length > 4 * 1024 * 1024)
+        return socket.disconnect(true);
+      fragments.push(part);
+      fragmentBytes += part.length;
+    });
+    socket.on("edit", (data, ack) => {
       if (!Buffer.isBuffer(data) || !data.length || data.length > maxUpdate) return;
+      if (fragments.length) {
+        data = Buffer.concat([...fragments, data]);
+        fragments = [];
+        fragmentBytes = 0;
+      }
       room.bytes += data.length;
       if (room.bytes > 4 * 1024 * 1024)
         return end(room, "The shared document reached its edit limit.");
       try {
         Y.applyUpdate(room.doc, data);
         partner()?.emit("edit", data);
+        if (typeof ack === "function") ack(true);
       } catch {
         socket.disconnect(true);
       }
@@ -221,15 +290,27 @@ export function createRooms(auth, { iceServers = [] } = {}) {
       socket.emit("message", message);
       partner()?.emit("message", message);
     });
-    socket.on("signal", (target, payload) => {
-      if (partner() && partner().id === target && payload && typeof payload === "object")
-        partner().emit("signal", socket.id, payload);
+    socket.on("signal", (target, payload, callId) => {
+      if (partner() && partner().id === target && payload && typeof payload === "object" &&
+          (callId === undefined || callId === room.callId))
+        partner().emit("signal", socket.id, payload, room.callId);
+    });
+    socket.on("retryCall", (callId) => {
+      if (!partner() || callId !== room.callId || Date.now() < room.nextCallRetry) return;
+      room.nextCallRetry = Date.now() + 3000;
+      pair(room);
     });
     if (role === "host") {
+      socket.on("restoreTime", (total) => {
+        if (partner() && room.clock.grant(total)) {
+          scheduleEnd(room);
+          sendClock(room);
+        } else socket.emit("clock", room.clock.snapshot());
+      });
       socket.on("decision", (id, allow) => decide(room, id, allow));
       socket.on("endRoom", () => end(room, "The host ended this interview."));
       notifyHost(room);
     }
   }
-  return { router, attach, join, has: (id) => rooms.has(id) };
+  return { router, attach, join, has: (id) => rooms.has(id), lookup: (code) => codes.get(code) };
 }

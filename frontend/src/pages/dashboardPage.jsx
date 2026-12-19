@@ -2,12 +2,13 @@ import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ArrowRight, Check, ListFilter, Video } from "lucide-react";
 import Navbar from "../components/Navbar";
+import RoomAdmin from "../components/RoomAdmin";
 import { PracticeContext, readDraft } from "../lib/practice";
 import { PROBLEMS } from "../data/problems";
 
 const rows = Object.values(PROBLEMS);
 export default function DashboardPage() {
-  const { userId } = useContext(PracticeContext);
+  const { userId, displayName, getToken } = useContext(PracticeContext);
   const [level, setLevel] = useState("All");
   const items = rows.map((p) => ({ ...p, draft: readDraft(userId, p.id) }));
   const passed = items.filter((p) => p.draft?.passed).length;
@@ -23,7 +24,7 @@ export default function DashboardPage() {
       <main className="ti-home">
         <div className="ti-intro">
           <div>
-            <div className="ti-label">INTERVIEW PREP</div>
+            <div className="ti-label">{displayName ? <>ROOM ADMIN · <bdi>{displayName}</bdi></> : "INTERVIEW PREP"}</div>
             <h1>Practice dashboard</h1>
           </div>
           <div className="ti-progress">
@@ -40,6 +41,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+        {!getToken && <RoomAdmin />}
         <section className="ti-focus" aria-label="Next practice problem">
           <div className="ti-teaser">
             <div className="ti-eyebrow">
@@ -50,13 +52,13 @@ export default function DashboardPage() {
             <h2>{next.title}</h2>
             <p>{next.description.text}</p>
             <div className="ti-actions">
-              <Link className="ti-primary" to={"/problem/" + next.id}>
+              <Link className={getToken ? "ti-primary" : "ti-secondary"} to={"/problem/" + next.id}>
                 {action} problem <ArrowRight size={18} />
               </Link>
-              <Link className="ti-secondary" to="/interview">
+              {getToken && <Link className="ti-secondary" to="/interview">
                 <Video size={18} />
                 Start interview
-              </Link>
+              </Link>}
             </div>
           </div>
           <svg viewBox="0 0 390 228" className="ti-art" aria-hidden="true" fill="none">
