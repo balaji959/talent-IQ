@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { createRooms } from "./rooms.js";
-import { signInPage, expiredInvite, homePage, hostForm, newHost, joinPage } from "./signIn.js";
+import { signInPage, expiredInvite, hostForm, newHost, joinPage } from "./signIn.js";
+import { homePage } from "./homePage.js";
 import { hostCodes } from "./hosts.js";
 
 const dist = fileURLToPath(new URL("../../frontend/dist/", import.meta.url));
@@ -75,6 +76,11 @@ export function createOwnerServer({ password, origin, hostSecret = randomBytes(4
     next();
   });
   app.get("/health", (_req, res) => res.status(200).send("ok"));
+  app.use("/welcome", express.static(fileURLToPath(new URL("../welcome/", import.meta.url)), {
+    index: false,
+    redirect: false,
+    setHeaders: (res) => res.setHeader("Cache-Control", "public, max-age=0, must-revalidate"),
+  }), (_req, res) => res.sendStatus(404));
   app.get("/room-reload.js", (_req, res) => res.sendFile(path.join(dist, "room-reload.js")));
   const attempts = rateLimit({
     windowMs: 60000,

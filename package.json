@@ -11,7 +11,8 @@
     "test:browser": "node frontend/tests/owner.mjs",
     "test:hosts": "node frontend/tests/owner.mjs --public",
     "test:recovery": "node frontend/tests/owner.mjs --public --long-outage",
-    "test": "npm run test:rooms && npm run test:browser && npm run test:hosts"
+    "test:home": "node frontend/tests/home.mjs",
+    "test": "npm run test:rooms && npm run test:home && npm run test:browser && npm run test:hosts"
   },
   "engines": {
     "node": ">=22"

@@ -32,11 +32,14 @@ To test the browser flow, install OpenSSL and a Playwright browser. Run these co
 
 ```sh
 npm --prefix frontend exec -- playwright install chromium
+npm run test:home
 npm run test:browser
 npm run test:hosts
 ```
 
-Set `OPENSSL_BIN` to the OpenSSL executable if it is missing from PATH. For an existing Edge installation, set `PLAYWRIGHT_BROWSER_CHANNEL=msedge` instead of installing Chromium. The test uses a temporary loopback HTTPS server and synthetic audio and video. It never needs a real interview invitation. After setup, `npm test` runs both suites.
+Set `OPENSSL_BIN` to the OpenSSL executable if it is missing from PATH. For an existing Edge installation, set `PLAYWRIGHT_BROWSER_CHANNEL=msedge` instead of installing Chromium. The room tests use temporary loopback HTTPS servers and synthetic audio and video. They never need a real interview invitation. After setup, `npm test` runs all suites.
+
+The homepage demo runs the displayed Two Sum example locally. Its controls change the illustrated preview without requesting camera or microphone permission. The fonts are self-hosted under the [Geist](backend/welcome/geist-LICENSE.txt) and [Geist Mono](backend/welcome/geist-mono-LICENSE.txt) licenses.
 
 ## Run an instance with public host registration
 
