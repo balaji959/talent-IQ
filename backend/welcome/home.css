@@ -44,7 +44,8 @@ nav { gap: 3.55rem; font-size: max(15px,1.27rem); font-weight: 560; letter-spaci
 .repo svg { width: 1.55em; height: 1.55em }
 .signin { gap: .32em; border: 1px solid #aabbbe; border-radius: .62rem; padding: .38em 1em; line-height: 1.45 }
 .signin:hover { border-color: var(--mint); background: #14302c }
-.menu { display: none }
+.menu, .mobile-repo { display: none }
+.signin { white-space: nowrap }
 
 .hero {
   isolation: isolate; position: relative; overflow: hidden;
@@ -298,6 +299,9 @@ dialog .create { font-size: 16px; min-height: 48px }
   footer .brand { width: 100% }
 }
 @media (max-width: 365px) {
+  .repo { display: none }
+  .mobile-repo { display: block }
+  h1 { font-size: 10.95vw }
   .access { gap: 9px; font-size: 14px }
   .brand { font-size: 19px }
   .intro form > svg, .timer svg { display: none }

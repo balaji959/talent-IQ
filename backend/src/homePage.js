@@ -40,6 +40,7 @@ const lines = twoSum.toString().split(/\r?\n/).map((source, index) => {
 }).join("");
 
 const examples = checkSolution();
+const repository = "https://github.com/balaji959/talent-IQ/tree/talent-iq-render";
 const preview = `
 <section aria-label="Interactive interview room demo" class="preview" id="preview">
   <div class="window">
@@ -128,9 +129,10 @@ export function homePage(restricted = false) {
       <a class="brand" href="/"><img src="/welcome/talent.svg" alt="">Talent IQ</a>
       <nav id="links" aria-label="On this page">
         <a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a>
+        <a class="mobile-repo" href="${repository}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </nav>
       <div class="access">
-        <a class="repo" href="https://github.com/balaji959/talent-IQ/tree/talent-iq-render" target="_blank" rel="noopener noreferrer" aria-label="Talent IQ on GitHub">${icon("github")}</a>
+        <a class="repo" href="${repository}" target="_blank" rel="noopener noreferrer" aria-label="Talent IQ on GitHub">${icon("github")}</a>
         <a class="signin" href="/sign-in">Sign in ${icon("north")}</a>
         <button class="menu" aria-label="Navigation" aria-expanded="false" aria-controls="links">${icon("menu")}</button>
       </div>

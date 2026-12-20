@@ -23,20 +23,26 @@ try {
   await page.evaluate(() => document.fonts.ready);
   const button = name => page.getByRole("button", { name, exact: true });
   const link = name => page.getByRole("link", { name, exact: true });
-  for (const width of [1585, 1440, 1280, 1024, 981, 980, 768, 721, 601, 600, 390, 360, 320]) {
+  for (const width of [1585, 1440, 1280, 1024, 981, 980, 768, 721, 601, 600, 390, 366, 360, 320, 304, 289]) {
     await page.setViewportSize({ width, height: width >= 981 ? Math.round(width * .626) : 844 });
-    if (process.env.CAPTURE_DIR && [1585, 1280, 981, 768, 390, 320].includes(width)) {
+    if (process.env.CAPTURE_DIR && [1585, 1280, 981, 768, 390, 320, 304, 289].includes(width)) {
       await page.screenshot({ path: process.env.CAPTURE_DIR + "/" + width + ".png", fullPage: true });
     }
     const issues = await page.evaluate(() => {
       const checks = [...document.querySelectorAll("html, h1, .line, .actions, .participant, .window-head, .nav, .output")];
       const overflow = checks.filter(el => el.scrollWidth > el.clientWidth + 1).map(el =>
         [el.className || el.nodeName, el.clientWidth, el.scrollWidth]);
+      const logo = document.querySelector(".nav .brand").getBoundingClientRect();
+      const access = document.querySelector(".access").getBoundingClientRect();
+      const signIn = document.querySelector(".signin");
+      if (access.left < logo.right + 6) overflow.push("crowded header");
+      if (signIn.offsetHeight > parseFloat(getComputedStyle(signIn).fontSize) * 3) overflow.push("sign-in wrap");
       return overflow;
     });
     if (issues.length) errors.push({ width, issues });
   }
   await button("Navigation").click();
+  await link("GitHub ↗").waitFor();
   await link("FAQ").click();
   await page.locator("summary").first().click();
   assert.equal(await page.locator("details[open]").count(), 1);
